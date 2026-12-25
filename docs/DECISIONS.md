@@ -60,19 +60,21 @@ The previously referenced `QuantX-v2-Architecture.md` was not available. `docs/Q
 
 ## D-008 — Key residency: HSM or cloud KMS holds both classical and PQC private keys
 
-**Status:** Accepted (project owner, 2026-10-04). Vendor capability statements below come from vendor and press sources that partly conflict; each must be verified against the vendor's own documentation before a client is promised it (S-016).
+**Status:** Accepted (project owner, 2026-10-04); capability table corrected 2026-12-25 by S-016 vendor-documentation verification (`docs/VENDOR_VERIFICATION.md`). Vendor documentation now confirms PQC key types at AWS KMS and Google Cloud KMS that the original table denied or understated; QuantX backends do not yet implement them, so validator E8 and backend refusals stay in force (fail-closed). No vendor account/hardware proof exists yet; `aws_kms`/`gcp_kms`/`hsm_pkcs11` PQC remain `gated` (D-014).
 
 **Context.** Professional deployments keep private keys in an HSM or a managed KMS, never in application memory. `cryptography` signs and decapsulates in-process, so it cannot use a key that stays inside an HSM. SoftHSM2 2.7 has no ML-DSA/ML-KEM mechanisms.
 
 **Resolution.**
 1. In production profiles, every private key, classical and PQC, is generated and used inside an HSM or cloud KMS. `cryptography` performs verification and public-key operations only. Software custody is allowed in `dev` and `staging` only (E7).
-2. Key custody backends: `hsm_pkcs11` (a module that reports PKCS#11 3.x PQC mechanisms), `aws_kms`, `gcp_kms`. Azure Key Vault and Managed HSM are not offered: no PQC key types as of August 2026 per the sources found.
+2. Key custody backends: `hsm_pkcs11` (a module that reports PKCS#11 3.x PQC mechanisms), `aws_kms`, `gcp_kms`. Azure Key Vault and Managed HSM are not offered: no PQC key types documented as of December 2026 (S-016 re-verified).
 
    | Backend | Classical signing | ML-DSA signing | ML-KEM decapsulation |
    |---|---|---|---|
-   | `hsm_pkcs11` | yes | yes, if the module advertises it (a validated HSM such as Luna T7 is reported to) | yes, same condition |
-   | `aws_kms` | per key spec table | yes (ML-DSA-44/65/87, per AWS) | no ML-KEM key type |
-   | `gcp_kms` | per key spec table | yes (ML-DSA, SLH-DSA, per Google) | preview only |
+   | `hsm_pkcs11` | yes | yes, if the module advertises it (PKCS#11 v3.2 defines `CKM_ML_DSA`; e.g. Thales Luna HSM 7 documents it) | yes, same condition (v3.2 ML-KEM mechanisms) |
+   | `aws_kms` | per key spec table | vendor-documented: `ML_DSA_44/65/87` (`ML_DSA_SHAKE_256`, FIPS 140-3 L3 HSMs) — **not yet implemented in QuantX** | vendor-documented: `ML_KEM_512/768/1024` (`ENCAPSULATE_DECAPSULATE`) — **not yet implemented in QuantX** |
+   | `gcp_kms` | per key spec table | vendor-documented **Preview**: ML-DSA-65 only (standalone; SLH-DSA also Preview but blocked in QuantX per point 4) | vendor-documented **Preview**: ML-KEM-768/1024 + X-Wing (`KEY_ENCAPSULATION`) |
+
+   The AWS row is the S-016 correction: the original table's "no ML-KEM key type" described the vendor incorrectly. The limitation today is QuantX's `AwsKmsBackend` (hardcoded `RSASSA_PSS_SHA_256`, ML-KEM refused), so E8 stays until the backend implements `ML_DSA_*`/`ML_KEM_*` and a real-account smoke test passes. See `docs/VENDOR_VERIFICATION.md`.
 3. The Layer 0 `Signer` and `KEMProvider` interfaces do not change: a custody backend returns a `Signer` or decapsulator bound to a key handle. Wallet backends gain `generate`, `signer_for` and `decapsulator_for`; `retrieve` raises `KeyNotExportableError` for resident keys.
 4. D-006 is amended: adapters wrap `cryptography` for verification, public-key operations and software custody; private operations on resident keys go through the custody backend. SLH-DSA stays blocked in `QuantX` even where a KMS offers it, until it can be used with a software verifier we ship.
 5. Testing: SoftHSM2 covers classical keys and AES only. PQC on PKCS#11 needs SoftHSMv3 or kryoptic (availability to verify) or a vendor test HSM; KMS backends are tested against recorded or mocked clients plus a real-account smoke test. Software custody never counts toward a production claim.

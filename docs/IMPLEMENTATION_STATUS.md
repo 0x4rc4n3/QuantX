@@ -5,9 +5,9 @@
 
 > **Status in one paragraph.** QuantX is implemented and test-passing, but it is
 > **not** production-ready, audited, or independently reviewed (principles P6/P7).
-> Layers 0–10 and the REST sidecar exist as real code with 339 passing tests.
-> The remaining gaps are vendor-claim verification, hybrid TLS
-> enforcement/readback proof, the factory slicer/generator implementation,
+> Layers 0–10 and the REST sidecar exist as real code with 346 passing tests.
+> The remaining gaps are vendor backend implementation + real-account proof,
+> hybrid TLS enforcement/readback proof, the factory slicer/generator implementation,
 > legal review, and independent security review of the gated components.
 > This file is the implementation-status
 > report required by `BUILD_INSTRUCTIONS.md` §8.7; update it whenever
@@ -25,6 +25,7 @@
 | Wallet/session conformance (S-015 remainder, Step 6) | `tests/conformance/test_wallet_session_conformance.py`, `wallet_fakes.py` | 9 | Encrypted-file/OS-keychain/HSM/AWS-KMS/GCP-KMS contract shape via fakes (API contract only, not vendor support); session gates TOTP/HOTP, push, backup codes, device linking, threshold |
 | Interop leg (S-002, Step 7) | `tests/conformance/independent_crypto.py`, `test_interop_vectors.py` | 7 | Stdlib-only RFC 8032 Ed25519 verification + RFC 5869 HKDF as a second implementation, validated against RFC test vectors; parses real containers independently. No independent FIPS 204/203 implementation — ML-DSA/ML-KEM interop still limited |
 | Factory specs + builder reconciliation (S-013, Step 8) | `factory/FACTORY_SPECS.md`, `factory/builder/quantx-builder-v2.html` | 7 | File-level factory specs (SLICE-1…7, manifest discipline; factory stays private per D-011, slicer/generator not yet implemented). Builder v2 custody now matches the validator: `aws_kms`/`gcp_kms` added with `key_id_ref` (E5), E8 error on `aws_kms`+PQC, W11 warning on `gcp_kms`+ML-KEM; stale `wrapped_seed`/`pqc_key_storage` export removed (no such validator field). Builder v1 marked superseded |
+| Vendor-claim verification (S-016, Step 9) | `docs/VENDOR_VERIFICATION.md`, D-008 correction, CI trigger fix | 7 | Vendor-documentation evidence (no accounts used): AWS KMS documents `ML_DSA_44/65/87` + `ML_KEM_512/768/1024`; GCP Cloud KMS ML-DSA-65/ML-KEM are Preview; PKCS#11 v3.2 defines `CKM_ML_DSA`/ML-KEM (module-dependent); Azure still no PQC key types; Vault refs-only stands. D-008 table corrected; E8/backend refusals stay fail-closed until `AwsKmsBackend` implements PQC + real-account smoke passes. CI now gates stacked PRs (previously PRs to non-`main` bases ran no checks) |
 | Layer 3 — `quantx-registry` | 5 files | 11 | Algorithm registry, signed config. **Gated — ADR review required** |
 | Layer 4 — `quantx-session` | 6 files | 10 | Challenge issuance, orchestration, `default_setup()` Recipe A end-to-end demo passes |
 | Layer 5 — `quantx-authenticator` | 5 files | 10 | TOTP, HOTP, push (SR-5, SR-11) |
@@ -35,7 +36,7 @@
 | Service sidecar | 23 files | 28 | FastAPI REST (`/challenge`, `/session`, `/verify`), CLI, hybrid-TLS middleware, config validation |
 | Root security suite | — | 15 | SR-01 … SR-15 end-to-end tests in `tests/security/` |
 
-**Totals:** 111 source files under `packages/*/src` + 23 under `service/src`; **339 tests passing** (252 baseline + 39 S-002 golden-vector tests + 25 S-015 conformance/recipe tests + 9 Step-6 wallet/session conformance + 7 Step-7 interop + 7 Step-8 builder-consistency).
+**Totals:** 111 source files under `packages/*/src` + 23 under `service/src`; **346 tests passing** (252 baseline + 39 S-002 golden-vector tests + 25 S-015 conformance/recipe tests + 9 Step-6 wallet/session conformance + 7 Step-7 interop + 7 Step-8 builder-consistency + 7 Step-9 vendor-verification).
 
 ## Verification evidence (2026-12-25, clean-room)
 
@@ -44,9 +45,9 @@ From a deleted environment, exactly as CI runs it:
 ```bash
 uv sync --frozen --all-packages --all-extras
 uv run ruff check .                       # All checks passed
-uv run black --check .                    # 227 files unchanged
-uv run mypy packages service tests        # Success: no issues in 212 files (strict)
-uv run pytest -q                          # 339 passed
+uv run black --check .                    # 228 files unchanged
+uv run mypy packages service tests        # Success: no issues in 213 files (strict)
+uv run pytest -q                          # 346 passed
 uv run bandit -r packages service -ll     # No issues identified
 uv run pip-audit --strict -r <reqs>       # No known vulnerabilities
 ```
@@ -98,13 +99,15 @@ A Manus scheduled task additionally reports main/PR CI health daily
 
 - **Factory specs + builder reconciliation (S-013, Step 8):** `factory/FACTORY_SPECS.md` specifies the private factory at file level (slicer closure/leak-check, generator wiring/schema/SBOM, reproducible release build, manifest with review-status discipline per P7) — specs only; the slicer/generator are not implemented and every slice remains `unreviewed`. Builder v2 reconciled to the real validator: custody options now include `aws_kms`/`gcp_kms` (D-008) with required `key_id_ref` (E5), builder error on `aws_kms`+PQC (E8), warning on `gcp_kms`+ML-KEM (W11); the stale `custody.pqc_key_storage: wrapped_seed` export removed (no such validator field; PQC seed custody is expressed by the backend choice — D-007 `key_format` tags for software custody, resident-only for D-008 backends). Builder v1 marked superseded. `tests/conformance/test_factory_builder_consistency.py` (7 tests) pins builder↔validator custody parity so they cannot drift again.
 
+- **Vendor-claim verification (S-016, Step 9):** `docs/VENDOR_VERIFICATION.md` records vendor-documentation evidence gathered 2026-12-25 (no vendor accounts or hardware used). AWS KMS documents ML-DSA key specs `ML_DSA_44/65/87` (`ML_DSA_SHAKE_256`, FIPS 140-3 L3 HSMs, RAW ≤4 KB / EXTERNAL_MU) and ML-KEM specs `ML_KEM_512/768/1024` (`ENCAPSULATE_DECAPSULATE`; not in China Regions) — contradicting D-008's original "no ML-KEM key type" row. Google Cloud KMS documents ML-DSA-65 + SLH-DSA signatures and ML-KEM-768/1024 + X-Wing KEMs, both under Preview ("as is") banners. PKCS#11 v3.2 defines `CKM_ML_DSA`/ML-KEM mechanisms; module support varies (Thales Luna HSM 7, wolfPKCS11 documented; no PQC module tested here). Azure Key Vault/Managed HSM still document no PQC key types; Vault remains secret-references-only. D-008's table is corrected accordingly, but **no behavior changes**: `AwsKmsBackend` still hardcodes `RSASSA_PSS_SHA_256` and refuses ML-KEM, validator E8 still rejects `aws_kms`+PQC, W11 still warns on `gcp_kms`+ML-KEM — now correctly attributed to QuantX's unimplemented backend rather than vendor absence. `tests/conformance/test_vendor_verification.py` (7 tests) pins the evidence, the corrected attribution, the fail-closed refusals, and the CI trigger fix. Separately, `.github/workflows/ci.yml` triggers were broadened (`push` to all branches, `pull_request` to any base): stacked PRs previously ran **no CI at all** because the workflow only triggered on PRs to `main`; the one red `main` run predates PR #1's formatting fixes.
+
 ## Still open (unchanged — do not weaken)
 
 | Item | Reference | Owner needed |
 |---|---|---|
 | Independent FIPS 204/203 interoperability implementation (Ed25519/HKDF leg done, Step 7) | S-002 | Engineering |
 | Factory slicer/generator implementation per `factory/FACTORY_SPECS.md` (specs + builder done, Step 8) | S-013 | Engineering |
-| Vendor-claim verification (AWS/GCP KMS PQC, PKCS#11 modules, Vault) against vendor docs + real accounts | S-016 | Engineering + vendor accounts |
+| AWS KMS PQC backend implementation (`ML_DSA_*`/`ML_KEM_*`) + real-account smoke tests; GCP Preview re-check; PQC PKCS#11 module test (vendor-doc evidence done, Step 9) | S-016 | Engineering + vendor accounts |
 | Hybrid TLS group enforcement/readback proof in the Python/OpenSSL stack, or shipped terminator | S-017 | Engineering |
 | Independent security review + ADR sign-offs for all gated components | `docs/adr/` | Independent reviewer (author cannot self-sign, P7) |
 | Licence, NDA, escrow, export-control, trademark | S-014 | Lawyer |

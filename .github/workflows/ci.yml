@@ -2,9 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # All branches: a stacked-PR head must be gated before anything is
+    # based on it. Previously only pushes to main ran CI, so stacked PRs
+    # showed no checks at all (found in Step 9 review, 2026-12-25).
+    branches: ["**"]
   pull_request:
-    branches: [main]
+    # No branches filter: stacked PRs target feature branches, not main.
+    # Every PR (any base) runs the full fail-closed suite.
   # Daily health monitoring (S-002 follow-up): run the full fail-closed
   # suite against main every day at 06:00 UTC, even with no new commits,
   # so dependency drift / lockfile rot / upstream breakage surfaces within

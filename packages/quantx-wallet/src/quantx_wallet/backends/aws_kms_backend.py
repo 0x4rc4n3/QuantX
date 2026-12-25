@@ -5,7 +5,7 @@ Depends on: quantx_core.exceptions.backend_unavailable_error.BackendUnavailableE
 Implements: AwsKmsBackend satisfying WalletBackend
 Outside: Algorithm choice (registry), message construction (D-009)
 Inside: Calls to AWS KMS, error mapping, capability probe
-Security notes: Credentials come from platform identity, never config (CFG-4). No key bytes in memory. ML-KEM raises BackendUnavailableError (E8).
+Security notes: Credentials come from platform identity, never config (CFG-4). No key bytes in memory. ML-KEM raises BackendUnavailableError (E8): AWS KMS documents ML_KEM_* key types (S-016), but this backend does not implement them yet, so refusal stays fail-closed.
 """
 
 from __future__ import annotations
