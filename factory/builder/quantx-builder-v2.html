@@ -93,7 +93,7 @@ const SL=[
 {k:'kemP',s:1,t:'PQC key exchange',one:1,use:P,o:[o('ml-kem-768','ML-KEM-768','FIPS 203, 1,088 B ciphertext',A),o('ml-kem-1024','ML-KEM-1024','FIPS 203, higher security level',A)]},
 {k:'reg',s:2,t:'Registry config',one:1,o:[o('unsigned','Unsigned','Dev only',A),o('signed','Signed','Enterprise, review required',G)],x:()=>S.reg==='signed'?[['regRef','signing_key_ref','file:/etc/quantx/registry.pub']]:[]},
 {k:'state',s:2,t:'State store',one:1,o:[o('memory','In-memory','Lost on restart, one instance',A),o('redis','Redis','Shared and durable',A)],x:()=>S.state==='redis'?[['redisRef','url_ref','env:QUANTX_REDIS_URL']]:[]},
-{k:'cus',s:3,t:'Key custody',one:1,o:[o('memory_raw','Raw keys in memory','Demo only (D-007 software custody)',A),o('encrypted_file','Encrypted file','Local vault, seed key_format tags (D-007)',G),o('os_keychain','OS keychain','Platform store (D-007)',G),o('hsm_pkcs11','HSM via PKCS#11','Resident keys; module must advertise PQC (D-008)',G),o('aws_kms','AWS KMS','Vendor offers ML-DSA/ML-KEM; QuantX backend not yet (E8)',G),o('gcp_kms','GCP KMS','ML-DSA-65 + ML-KEM Preview at vendor (W11)',G)],x:()=>S.cus==='hsm_pkcs11'?[['hsmMod','module_ref','env:QUANTX_PKCS11_MODULE'],['hsmSlot','slot_ref','env:QUANTX_PKCS11_SLOT'],['hsmPin','pin_ref','env:QUANTX_PKCS11_PIN']]:(S.cus==='aws_kms'||S.cus==='gcp_kms')?[['kmsKey','key_id_ref','env:QUANTX_KMS_KEY_ID']]:[]},
+{k:'cus',s:3,t:'Key custody',one:1,o:[o('memory_raw','Raw keys in memory','Demo only (D-007 software custody)',A),o('encrypted_file','Encrypted file','Local vault, seed key_format tags (D-007)',G),o('os_keychain','OS keychain','Platform store (D-007)',G),o('hsm_pkcs11','HSM via PKCS#11','Resident keys; module must advertise PQC (D-008)',G),o('aws_kms','AWS KMS','Vendor offers ML-DSA/ML-KEM; backend implemented, real-account proof pending (W12)',G),o('gcp_kms','GCP KMS','ML-DSA-65 + ML-KEM Preview at vendor (W11)',G)],x:()=>S.cus==='hsm_pkcs11'?[['hsmMod','module_ref','env:QUANTX_PKCS11_MODULE'],['hsmSlot','slot_ref','env:QUANTX_PKCS11_SLOT'],['hsmPin','pin_ref','env:QUANTX_PKCS11_PIN']]:(S.cus==='aws_kms'||S.cus==='gcp_kms')?[['kmsKey','key_id_ref','env:QUANTX_KMS_KEY_ID']]:[]},
 {k:'fac',s:4,t:'Second factor',multi:1,o:[o('totp','TOTP','Offline time-based codes',A),o('hotp','HOTP','Offline counter-based codes',A),o('push','Push approval','Single-use, rate-limited',A)]},
 {k:'thr',s:4,t:'Threshold approval',one:1,o:[o('off','Off','No m-of-n step',A),o('on','m-of-n','Sits between Combiners and Session',G)]},
 {k:'zkp',s:4,t:'Membership proof',one:1,o:[o('none','None','',A),o('merkle','Merkle','Prove membership in a set',G),o('anonymous','Anonymous ZK','Interface only, refused by the validator',I)]},
@@ -118,7 +118,7 @@ function rules(){const E=[],W=[],ref=v=>/^(env|file):\S+/.test(v);
  if(S.reg==='signed')need('regRef','signing_key_ref');if(S.state==='redis')need('redisRef','url_ref');
  if(S.cus==='hsm_pkcs11'){need('hsmMod','module_ref');need('hsmSlot','slot_ref');need('hsmPin','pin_ref')}
  if(S.cus==='aws_kms'||S.cus==='gcp_kms')need('kmsKey','key_id_ref');
- if(S.cus==='aws_kms'&&P())E.push(['E8','AWS KMS PQC signing/KEM is not implemented in QuantX yet (vendor offers ML_DSA_*/ML_KEM_*; S-016). Configs stay fail-closed until the backend lands.']);
+ 
  if(S.env==='production'){if(S.state==='memory')E.push(['E7','Production cannot use in-memory state.']);if(S.cus==='memory_raw')E.push(['E7','Production cannot use raw keys in memory.']);if(S.reg==='unsigned')E.push(['E7','Production needs a signed registry config.']);if(S.tls==='off')E.push(['E7','Production must require the hybrid TLS group.'])}
 
  if(S.mode==='CLASSICAL_ONLY')W.push(['W1','No protection against harvest-now-decrypt-later (D2).']);
@@ -128,6 +128,7 @@ function rules(){const E=[],W=[],ref=v=>/^(env|file):\S+/.test(v);
  if(S.reg==='unsigned'&&(S.cus==='hsm_pkcs11'||S.cus==='os_keychain'))W.push(['W5','Unsigned registry config with real key custody.']);
  if(S.cus==='hsm_pkcs11'&&P())W.push(['W6','PQC keys are resident only if the module advertises PQC mechanisms; verify per S-016 (D-008).']);
  if(S.cus==='gcp_kms'&&P()&&S.kemP.startsWith('ml-kem'))W.push(['W11','GCP KMS ML-KEM/ML-DSA are vendor Preview (as-is terms); no production claim (S-016).']);
+ if(S.cus==='aws_kms'&&P())W.push(['W12','AWS KMS PQC: QuantX backend implements ML_DSA_SHAKE_256 signing and ML-KEM encapsulate/decapsulate, but real-account proof is pending; stays gated (S-016).']);
  if(!S.fac.length)W.push(['W7','No second factor (D4).']);
  const g=[];SL.forEach(s=>{(s.one?[S[s.k]]:S[s.k]).forEach(v=>{const p=s.o.find(x=>x.v===v);if(p&&p.s===G&&(!s.use||s.use()))g.push(p.n)})});if(g.length)W.push(['W8','Gated, needs independent review: '+g.join(', ')+'.']);
  if(S.tls==='off'&&S.env!=='production')W.push(['W9','Hybrid TLS group not required (SR-13). Fine for dev only.']);

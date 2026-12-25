@@ -323,18 +323,13 @@ def validate_config(
                 f"E7: production environment forbids software custody backend '{custody_backend}'; HSM or KMS is required (D-008)"
             )
 
-    # E8: Custody algorithm capability check
-    if custody_backend == "aws_kms":
-        # S-016 (2026-12-25): AWS KMS documents ML_DSA_44/65/87 and
-        # ML_KEM_512/768/1024 key types, but AwsKmsBackend does not yet
-        # implement them (hardcoded RSASSA_PSS_SHA_256, ML-KEM refused).
-        # E8 stays fail-closed until the backend implements PQC signing /
-        # encapsulate-decapsulate and a real-account smoke test passes.
-        pqc_in_use = [alg for alg in (sig_pqc, kem_pqc) if alg is not None]
-        if pqc_in_use:
-            errors.append(
-                f"E8: Custody backend 'aws_kms' cannot hold configured PQC algorithm(s) {pqc_in_use} (D-008)"
-            )
+    # E8 (retired as an error, S-016): AwsKmsBackend now implements the
+    # documented AWS ML_DSA_*/ML_KEM_* specs (ML_DSA_SHAKE_256 signing,
+    # encapsulate/decapsulate), so aws_kms+PQC validates — but only with
+    # warning W12 below until a real-account smoke test passes (D-014).
+    # Algorithms the backend cannot create still fail closed at the
+    # backend (BackendUnavailableError); slh-dsa stays blocked by E2.
+    aws_pqc_in_use = [alg for alg in (sig_pqc, kem_pqc) if alg is not None]
 
     # Warnings W1 - W11
     if mode == "CLASSICAL_ONLY":
@@ -396,6 +391,16 @@ def validate_config(
     # W11: gcp_kms with ML-KEM
     if custody_backend == "gcp_kms" and kem_pqc in PQC_KEM_ALGORITHMS:
         warnings.append("W11: gcp_kms with ML-KEM algorithm: preview only (D-008)")
+
+    # W12: aws_kms with PQC — backend implemented (S-016), gated on
+    # real-account proof (D-014); no production claim until it exists.
+    if custody_backend == "aws_kms" and aws_pqc_in_use:
+        warnings.append(
+            "W12: aws_kms with PQC algorithm(s) "
+            f"{aws_pqc_in_use}: AwsKmsBackend implements ML_DSA_SHAKE_256 signing and "
+            "ML-KEM encapsulate/decapsulate, but real-account proof is pending; "
+            "option stays gated (S-016, D-014)"
+        )
 
     return errors, warnings
 

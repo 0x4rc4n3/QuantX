@@ -133,12 +133,13 @@ def test_rule_e7_production_with_memory_or_unsigned() -> None:
 
 
 def test_rule_e8_aws_kms_with_pqc_algorithm() -> None:
-    """E8: Custody backend aws_kms cannot hold configured PQC algorithms (D-008)."""
+    """S-016: aws_kms+PQC validates with gated warning W12 (E8 retired)."""
     cfg = copy.deepcopy(BASE_VALID_CONFIG)
     cfg["custody"]["backend"] = "aws_kms"
     cfg["custody"]["key_id_ref"] = "env:KMS_KEY_ID"
-    errors, _ = validate_config(cfg)
-    assert any("E8" in e and "aws_kms" in e for e in errors)
+    errors, warnings = validate_config(cfg)
+    assert not any("E8" in e for e in errors)
+    assert any("W12" in w and "aws_kms" in w for w in warnings)
 
 
 def test_warnings_w1_and_w2() -> None:

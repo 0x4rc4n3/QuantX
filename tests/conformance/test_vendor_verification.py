@@ -3,15 +3,17 @@ Layer: conformance (S-016 / D-008 / D-014)
 Depends on: docs/VENDOR_VERIFICATION.md, docs/DECISIONS.md (D-008),
 quantx_service.config (E8), quantx_wallet AWS backend, builder v2.
 Implements: Pins the 2026-12-25 vendor-documentation findings and the
-fail-closed posture they produced. Vendor docs confirm AWS KMS ML-DSA /
-ML-KEM key types and GCP Cloud KMS ML-DSA-65 / ML-KEM Preview offerings;
-QuantX backends do not implement them yet, so E8 and ML-KEM refusals must
-stay until implementation + real-account proof exist.
+posture they produced. Vendor docs confirm AWS KMS ML-DSA / ML-KEM key
+types and GCP Cloud KMS ML-DSA-65 / ML-KEM Preview offerings. The AWS
+backend now implements ML_DSA_SHAKE_256 signing and ML-KEM
+encapsulate/decapsulate (S-016 implementation leg), so validator E8 is
+retired to gated warning W12; real-account proof is still pending and
+the option stays `gated` (D-014).
 Outside: Real vendor accounts/HSMs (none available; mocks prove API shape
 only, per D-014). Executing vendor APIs.
-Security notes: This test must fail if anyone relaxes E8, reintroduces the
-false "AWS has no ML-KEM" vendor claim, or upgrades `gated` options
-without the evidence this file demands.
+Security notes: This test must fail if anyone reintroduces the false
+"AWS has no ML-KEM" vendor claim, drops the W12 gated warning, or
+upgrades `gated` options without the evidence this file demands.
 """
 
 from __future__ import annotations
@@ -86,26 +88,28 @@ def test_d008_table_corrected_not_relaxed() -> None:
     assert "no ML-KEM key type" not in table.lower()
 
 
-def test_e8_still_rejects_aws_kms_with_pqc() -> None:
-    """Fail-closed: E8 unchanged until AwsKmsBackend implements PQC."""
-    errors, _warnings = validate_config(_aws_pqc_config())
-    assert any("E8" in e and "aws_kms" in e for e in errors)
+def test_e8_retired_to_w12_for_aws_kms_with_pqc() -> None:
+    """Backend implemented: E8 error gone, gated W12 warning present."""
+    errors, warnings = validate_config(_aws_pqc_config())
+    assert not any("E8" in e for e in errors)
+    assert any("W12" in w and "aws_kms" in w and "gated" in w for w in warnings)
 
 
 def test_e8_allows_aws_kms_classical_only() -> None:
-    """Classical-only aws_kms config passes the E8 gate (no false block)."""
+    """Classical-only aws_kms config: no E8 error and no W12 (no false block)."""
     cfg = _aws_pqc_config()
     cfg["mode"] = "CLASSICAL_ONLY"
     cfg["algorithms"] = {
         "signature": {"classical": "ed25519"},
         "kem": {"classical": "x25519"},
     }
-    errors, _warnings = validate_config(cfg)
+    errors, warnings = validate_config(cfg)
     assert not any("E8" in e for e in errors)
+    assert not any("W12" in w for w in warnings)
 
 
-def test_aws_backend_still_refuses_ml_kem() -> None:
-    """Backend refusal stays: vendor capability != QuantX implementation."""
+def test_aws_backend_unavailable_still_fails_closed() -> None:
+    """Unavailable backend refuses everything, PQC included (SR-6)."""
     backend = AwsKmsBackend(kms_client=object(), force_unavailable=True)
     with pytest.raises(BackendUnavailableError):
         backend.generate("kem-key-1", "ml-kem-768")

@@ -262,13 +262,21 @@ def cmd_run(args: argparse.Namespace) -> int:
     # S-017/D-016: tls_enforcement=required needs a stack that can restrict
     # and read back the negotiated hybrid group. Stdlib ssl on OpenSSL
     # without group APIs cannot; refuse to start rather than silently
-    # serving without enforcement. (uvicorn also starts plain HTTP here —
-    # TLS termination is the terminator's job per D-016 point 4.)
+    # serving without enforcement. Exception: terminator mode
+    # (service.tls_terminator: true / QUANTX_TLS_TERMINATOR=1) fronts this
+    # app with the in-image Go terminator, which restricts groups and
+    # passes the negotiated group over loopback (D-016 point 4); uvicorn
+    # then serves plain HTTP on loopback only.
     if cfg.service.get("tls_enforcement") == "required":
+        import os
+
+        terminator_mode = bool(
+            cfg.service.get("tls_terminator") or os.environ.get("QUANTX_TLS_TERMINATOR") == "1"
+        )
         from quantx_service.tls_capability import probe_tls_capability
 
         capability = probe_tls_capability()
-        if not capability.capable:
+        if not capability.capable and not terminator_mode:
             print(f"Error: {capability.refusal_reason()}", file=sys.stderr)
             return 3
 
@@ -278,6 +286,12 @@ def cmd_run(args: argparse.Namespace) -> int:
         fastapi_app = create_app(config=cfg)
         host = str(cfg.service.get("host", "127.0.0.1"))
         port = int(cfg.service.get("port", 8000))
+        if cfg.service.get("tls_enforcement") == "required" and (
+            cfg.service.get("tls_terminator")
+            or __import__("os").environ.get("QUANTX_TLS_TERMINATOR") == "1"
+        ):
+            # Behind the terminator the app must never be reachable off-box.
+            host = "127.0.0.1"
         uvicorn.run(fastapi_app, host=host, port=port)
     except KeyboardInterrupt:
         return 0
