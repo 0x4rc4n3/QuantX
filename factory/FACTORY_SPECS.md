@@ -1,9 +1,11 @@
 # QuantX Factory — File-Level Specifications (S-013)
 
-**Status:** Specified, not implemented. The factory is private tooling
+**Status:** Implemented (S-013). The factory is private tooling
 (`docs/16-delivery-and-factory.md`, D-011): `factory/` is never packaged,
-published, or included in any client slice. This document is the contract
-for building it; no factory code exists yet beyond the builder HTML.
+published, or included in any client slice. `slicer/`, `generator/`, and
+`release/` implement SLICE-1..7 with tests in `tests/factory_slicer/`.
+Every slice still builds as `unreviewed` until an independent sign-off
+is attached (P7) — implementation is not review.
 
 **Depends on:** validated `quantx.yaml` (`docs/15-config-and-composition.md`),
 Layer 0–10 packages, conformance suites (`tests/conformance/`, D-014).

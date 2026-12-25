@@ -114,8 +114,13 @@ def test_hsm_pkcs11_backend_conformance() -> None:
 def test_aws_kms_backend_conformance() -> None:
     backend = AwsKmsBackend(kms_client=MockAwsKmsClient())
     assert_resident_backend_conformance(backend)
-    with pytest.raises(BackendUnavailableError):  # E8: no ML-KEM in AWS KMS
-        backend.generate("conf-kem", "ml-kem-768")
+    # S-016: ML-KEM generation + encapsulate/decapsulate now implemented;
+    # unsupported algorithms still fail closed.
+    backend.generate("conf-kem", "ml-kem-768")
+    ciphertext, _secret = backend.encapsulate_for("conf-kem")()
+    assert backend.decapsulator_for("conf-kem")(ciphertext)
+    with pytest.raises(BackendUnavailableError):
+        backend.generate("conf-bad", "slh-dsa")
     with pytest.raises(BackendUnavailableError):  # SR-6: explicit, never fallback
         AwsKmsBackend(force_unavailable=True).generate("k", "ecdsa-p256")
 

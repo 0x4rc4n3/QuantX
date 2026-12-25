@@ -51,14 +51,19 @@ class MockHsmSession:
 
 
 class MockAwsKmsClient:
-    """Mock AWS KMS client."""
+    """Mock AWS KMS client recording calls for assertion in tests."""
 
     def __init__(self) -> None:
         self.keys: dict[str, dict[str, Any]] = {}
+        self.create_key_calls: list[dict[str, Any]] = []
+        self.sign_calls: list[dict[str, Any]] = []
+        self.encapsulate_calls: list[dict[str, Any]] = []
+        self.decapsulate_calls: list[dict[str, Any]] = []
 
-    def create_key(self, Description: str = "") -> dict[str, Any]:
+    def create_key(self, **kwargs: Any) -> dict[str, Any]:
+        self.create_key_calls.append(kwargs)
         arn = f"arn:aws:kms:us-east-1:123456789012:key/mock-{len(self.keys) + 1}"
-        self.keys[arn] = {"Description": Description}
+        self.keys[arn] = dict(kwargs)
         return {"KeyMetadata": {"Arn": arn}}
 
     def get_public_key(self, KeyId: str) -> dict[str, Any]:
@@ -71,7 +76,26 @@ class MockAwsKmsClient:
         MessageType: str,
         SigningAlgorithm: str,
     ) -> dict[str, Any]:
+        self.sign_calls.append(
+            {
+                "KeyId": KeyId,
+                "Message": Message,
+                "MessageType": MessageType,
+                "SigningAlgorithm": SigningAlgorithm,
+            }
+        )
         return {"Signature": b"mock-aws-kms-signature"}
+
+    def encapsulate(self, KeyId: str) -> dict[str, Any]:
+        self.encapsulate_calls.append({"KeyId": KeyId})
+        return {
+            "CiphertextBlob": b"mock-aws-kms-ciphertext",
+            "Plaintext": b"mock-aws-kms-shared-secret",
+        }
+
+    def decapsulate(self, KeyId: str, CiphertextBlob: bytes) -> dict[str, Any]:
+        self.decapsulate_calls.append({"KeyId": KeyId, "CiphertextBlob": CiphertextBlob})
+        return {"Plaintext": b"mock-aws-kms-shared-secret"}
 
 
 class MockGcpKmsClient:

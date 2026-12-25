@@ -10,6 +10,8 @@ Security notes: Installs HybridTLSEnforcementMiddleware and RateLimitHeadersMidd
 
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from quantx_core.exceptions.backend_unavailable_error import BackendUnavailableError
@@ -111,7 +113,18 @@ def create_app(
 
     # Install middleware
     tls_mode = config.service.get("tls_enforcement", "off") if config else "off"
-    app.add_middleware(HybridTLSEnforcementMiddleware, tls_enforcement=tls_mode)
+    # S-017 terminator mode: the in-image Go terminator (service/terminator)
+    # passes the negotiated group over loopback. Explicit opt-in only:
+    # config service.tls_terminator: true or QUANTX_TLS_TERMINATOR=1.
+    terminator_mode = bool(
+        (config.service.get("tls_terminator") if config else None)
+        or os.environ.get("QUANTX_TLS_TERMINATOR") == "1"
+    )
+    app.add_middleware(
+        HybridTLSEnforcementMiddleware,
+        tls_enforcement=tls_mode,
+        terminator_mode=terminator_mode,
+    )
     app.add_middleware(RateLimitHeadersMiddleware)
 
     return app

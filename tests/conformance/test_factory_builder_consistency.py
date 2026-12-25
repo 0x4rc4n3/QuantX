@@ -1,7 +1,7 @@
 """
 Layer: conformance (S-013 / D-011 / D-014)
 Depends on: factory/builder/quantx-builder-v2.html,
-quantx_service.config (validator E5/E7/E8, W11).
+quantx_service.config (validator E5, W11, W12).
 Implements: Pins the private factory builder to the real config validator so
 the two cannot drift again. The builder previously exported
 ``custody.pqc_key_storage: wrapped_seed`` — a field the validator has never
@@ -52,11 +52,12 @@ def test_builder_no_stale_pqc_key_storage_export() -> None:
 
 
 def test_builder_kms_rules_mirror_validator() -> None:
-    """E5 key_id_ref, E8 aws_kms+PQC error, W11 gcp_kms+ML-KEM warning."""
+    """E5 key_id_ref, W12 aws_kms+PQC gated warning, W11 gcp_kms+ML-KEM warning."""
     html = _builder_v2_text()
     assert "need('kmsKey','key_id_ref')" in html
     assert "S.cus==='aws_kms'&&P()" in html
-    assert "'E8'" in html
+    assert "['W12'" in html
+    assert "['E8'" not in html
     assert "S.cus==='gcp_kms'&&P()&&S.kemP.startsWith('ml-kem')" in html
     assert "'W11'" in html
     # Export carries key_id_ref for KMS backends and refs for HSM.
