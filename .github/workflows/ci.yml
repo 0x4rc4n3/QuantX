@@ -5,6 +5,16 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Daily health monitoring (S-002 follow-up): run the full fail-closed
+  # suite against main every day at 06:00 UTC, even with no new commits,
+  # so dependency drift / lockfile rot / upstream breakage surfaces within
+  # 24h instead of at the next push. A failing scheduled run creates a red
+  # check on main and triggers GitHub's default failure notifications to
+  # repository watchers. Note: GitHub disables schedules on forks and
+  # auto-disables scheduled workflows after 60 days of repo inactivity.
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
 
 # Fail closed: every check below must pass. No `|| true` fallbacks.
 # Dependencies come exclusively from the committed uv.lock (D-010).
