@@ -1,5 +1,7 @@
 # GENERATION_REPORT.md
 
+> **Update 2026-12-25:** this report is the historical record of the original documentation generation pass. The scaffold it describes has since been implemented (Layers 0–10 + sidecar, 252 tests passing). Statements below in the past tense about that pass stand; present-tense scaffold claims (§8–§11) are superseded by `docs/IMPLEMENTATION_STATUS.md`.
+
 This report is required by `AI_AGENT_GUIDELINES.md` §5. It covers the generation of this entire `quantx/` scaffold — the full source/test directory tree and its parallel `.md` spec tree — from the 15 foundational docs (`docs/00-index.md` through `docs/14-directory-structure.md`) plus `BUILD_PROMPT.md` and `AI_AGENT_GUIDELINES.md`.
 
 ## 0. Revision note (2026-10-03)

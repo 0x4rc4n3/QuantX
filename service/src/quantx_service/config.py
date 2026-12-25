@@ -325,7 +325,11 @@ def validate_config(
 
     # E8: Custody algorithm capability check
     if custody_backend == "aws_kms":
-        # AWS KMS does not support ML-DSA or ML-KEM algorithms
+        # S-016 (2026-12-25): AWS KMS documents ML_DSA_44/65/87 and
+        # ML_KEM_512/768/1024 key types, but AwsKmsBackend does not yet
+        # implement them (hardcoded RSASSA_PSS_SHA_256, ML-KEM refused).
+        # E8 stays fail-closed until the backend implements PQC signing /
+        # encapsulate-decapsulate and a real-account smoke test passes.
         pqc_in_use = [alg for alg in (sig_pqc, kem_pqc) if alg is not None]
         if pqc_in_use:
             errors.append(

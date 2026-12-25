@@ -1,6 +1,6 @@
 # QuantX: Final Plan
 
-**Date:** 2026-10-04 · **Status:** All planned decisions D-001 to D-017 are accepted. The open items and gates below still stand. Nothing in this archive has been built, run or reviewed.
+**Date:** 2026-10-04 · **Status:** All planned decisions D-001 to D-017 are accepted. The open items and gates below still stand. **Update 2026-12-25:** Layers 0–10, the sidecar, and the root SR-01…SR-15 suite are implemented and passing in fail-closed CI (252 tests); the `rotation_state`/AAD item is resolved in code. Golden vectors, conformance suites, factory specs/builder, vendor verification, legal, and independent review remain open. Nothing has been independently reviewed.
 
 ## What we are making
 

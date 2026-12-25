@@ -259,6 +259,19 @@ def cmd_run(args: argparse.Namespace) -> int:
     if not _probe_backends(cfg):
         return 3
 
+    # S-017/D-016: tls_enforcement=required needs a stack that can restrict
+    # and read back the negotiated hybrid group. Stdlib ssl on OpenSSL
+    # without group APIs cannot; refuse to start rather than silently
+    # serving without enforcement. (uvicorn also starts plain HTTP here —
+    # TLS termination is the terminator's job per D-016 point 4.)
+    if cfg.service.get("tls_enforcement") == "required":
+        from quantx_service.tls_capability import probe_tls_capability
+
+        capability = probe_tls_capability()
+        if not capability.capable:
+            print(f"Error: {capability.refusal_reason()}", file=sys.stderr)
+            return 3
+
     try:
         import uvicorn
 
