@@ -11,10 +11,10 @@ Security notes: Confirms D-008: resident keys in GCP KMS cannot be exported.
 from __future__ import annotations
 
 import pytest
-from conftest import MockGcpKmsClient
 from quantx_core.exceptions.backend_unavailable_error import BackendUnavailableError
 from quantx_wallet.backends.gcp_kms_backend import GcpKmsBackend
 from quantx_wallet.backends.wallet_backend_interface import KeyNotExportableError
+from wallet_mocks import MockGcpKmsClient
 
 
 def test_gcp_kms_backend_lifecycle() -> None:

@@ -10,12 +10,12 @@ Security notes: Confirms FR-8.2: finalize() executes only once quorum is met, ex
 
 from __future__ import annotations
 
-from conftest import MockVerifier
 from quantx_core.impls.in_memory_replay_store import InMemoryReplayStore
 from quantx_core.types.algorithm_id import AlgorithmId
 from quantx_threshold.approval_record import ApprovalRecord
 from quantx_threshold.threshold_manager import ThresholdManager
 from quantx_threshold.threshold_policy import ThresholdPolicy
+from threshold_mocks import MockVerifier
 
 
 def test_threshold_manager_quorum_and_finalize_lifecycle(

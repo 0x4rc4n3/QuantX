@@ -30,7 +30,7 @@ class FailingKVStore(KeyValueStore):
     def set(self, key: str, value: bytes, ttl: TTL | None = None) -> None:
         raise BackendUnavailableError("Network connection to Redis backend lost (E_BACKEND_DOWN)")
 
-    def delete(self, key: str) -> bool:
+    def delete(self, key: str) -> None:
         raise BackendUnavailableError("Network connection to Redis backend lost (E_BACKEND_DOWN)")
 
 

@@ -9,16 +9,18 @@ Security notes: SR-4. Networked backend failure has a stated, implemented fail-c
 
 from __future__ import annotations
 
+from types import ModuleType
 from typing import Any
 
 from quantx_core.exceptions.backend_unavailable_error import BackendUnavailableError
 from quantx_core.interfaces.key_value_store import KeyValueStore
 from quantx_core.types.ttl import TTL
 
+_redis_module: ModuleType | None
 try:
-    import redis
+    import redis as _redis_module
 except ImportError:
-    redis = None  # Optional extra
+    _redis_module = None  # Optional extra: quantx-core[redis]
 
 
 class RedisKVStore(KeyValueStore):
@@ -31,14 +33,14 @@ class RedisKVStore(KeyValueStore):
         if client is not None:
             self._client = client
         else:
-            if redis is None:
+            if _redis_module is None:
                 raise BackendUnavailableError(
                     "Redis dependency is not installed. Install with 'quantx-core[redis]'."
                 )
             if url is None:
                 raise ValueError("Must provide either a Redis client or url")
             try:
-                self._client = redis.Redis.from_url(url)
+                self._client = _redis_module.Redis.from_url(url)
             except Exception as exc:
                 raise BackendUnavailableError(f"Failed to initialize Redis client: {exc}") from exc
 
