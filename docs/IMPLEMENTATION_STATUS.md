@@ -5,7 +5,7 @@
 
 > **Status in one paragraph.** QuantX is implemented and test-passing, but it is
 > **not** production-ready, audited, or independently reviewed (principles P6/P7).
-> Layers 0–10 and the REST sidecar exist as real code with 291 passing tests.
+> Layers 0–10 and the REST sidecar exist as real code with 316 passing tests.
 > The remaining gaps are conformance suites, vendor-claim
 > verification, the factory/builder, legal review, and independent security
 > review of the gated components. This file is the implementation-status
@@ -20,6 +20,7 @@
 | Layer 1 — `quantx-crypto-adapters` | 10 files | 73 | Ed25519, ECDSA P-256, X25519; ML-KEM-768/1024, ML-DSA-65/87 via pyca. SLH-DSA blocked per D-006 — no adapter exists, by design |
 | Layer 2 — `quantx-combiners` | 9 files | 22 | Signature/KEM combiners, wire formats, HKDF binding (SR-1, SR-7). **Gated — ADR review required** |
 | Layer 2 golden vectors (S-002) | `tests/golden_vectors.json` | 39 | Frozen real-key signature/KEM vectors + HKDF known-answers + malformed classes, parsed through the real combiners. See "Resolved" below |
+| Layer 0/1 conformance + Recipes A/B/C (S-015/D-014) | `tests/conformance/` | 25 | Shared conformance checks over every shipped impl/adapter; Recipe A full flow, Recipe B fail-closed posture + swap point, Recipe C PQC-only flow + downgrade rejection |
 | Layer 3 — `quantx-registry` | 5 files | 11 | Algorithm registry, signed config. **Gated — ADR review required** |
 | Layer 4 — `quantx-session` | 6 files | 10 | Challenge issuance, orchestration, `default_setup()` Recipe A end-to-end demo passes |
 | Layer 5 — `quantx-authenticator` | 5 files | 10 | TOTP, HOTP, push (SR-5, SR-11) |
@@ -30,7 +31,7 @@
 | Service sidecar | 23 files | 28 | FastAPI REST (`/challenge`, `/session`, `/verify`), CLI, hybrid-TLS middleware, config validation |
 | Root security suite | — | 15 | SR-01 … SR-15 end-to-end tests in `tests/security/` |
 
-**Totals:** 111 source files under `packages/*/src` + 23 under `service/src`; **291 tests passing** (252 baseline + 39 S-002 golden-vector tests).
+**Totals:** 111 source files under `packages/*/src` + 23 under `service/src`; **316 tests passing** (252 baseline + 39 S-002 golden-vector tests + 25 S-015 conformance/recipe tests).
 
 ## Verification evidence (2026-12-25, clean-room)
 
@@ -39,9 +40,9 @@ From a deleted environment, exactly as CI runs it:
 ```bash
 uv sync --frozen --all-packages --all-extras
 uv run ruff check .                       # All checks passed
-uv run black --check .                    # 217 files unchanged
-uv run mypy packages service tests        # Success: no issues in 202 files (strict)
-uv run pytest -q                          # 291 passed
+uv run black --check .                    # 222 files unchanged
+uv run mypy packages service tests        # Success: no issues in 207 files (strict)
+uv run pytest -q                          # 316 passed
 uv run bandit -r packages service -ll     # No issues identified
 uv run pip-audit --strict -r <reqs>       # No known vulnerabilities
 ```
@@ -85,12 +86,14 @@ A Manus scheduled task additionally reports main/PR CI health daily
   second independent implementation remains future work (S-002 not fully
   closed on that leg).
 
+- **Conformance suites + Recipes A/B/C in CI (S-015/D-014, Step 5):** `tests/conformance/` (25 tests) — shared Layer-0 contract checks (KV incl. SR-3 cap, replay SR-11, rate-limit SR-5, JCS determinism SR-8, clock SR-14) run against InMemory + Redis-fake stores; all 7 shipped adapters round-trip with FR-0.1 fail-closed verify/decapsulate; SLH-DSA absence asserted (D-006). Recipe A: example config validates/loads and the full hybrid session flow passes. Recipe B: production example is well-formed but wiring fails closed without resolvable Redis/PKCS#11 refs (no silent memory fallback); E7 production memory/software-custody refusal and signed-registry-by-default (FR-3.3) proven; A→B swap point demonstrated with zero component changes. Recipe C: PQC-only session flow passes and classical downgrade is rejected. Real Redis/HSM/vendor verification remains S-016; options used only via real backends stay `gated` per D-014.
+
 ## Still open (unchanged — do not weaken)
 
 | Item | Reference | Owner needed |
 |---|---|---|
 | Second-implementation interoperability vectors (S-002 remaining leg) | S-002 | Engineering |
-| Per-interface conformance suites; Recipes A/B/C end-to-end in CI | S-015, D-014 | Engineering |
+| Conformance for non-Layer-0/1 interfaces (wallet backends, session gates) | S-015 (remainder) | Engineering |
 | Factory file-level specs; builder UI update (still exports stale `wrapped_seed` custody, lacks `aws_kms`/`gcp_kms`) | S-013, S-015 | Engineering |
 | Vendor-claim verification (AWS/GCP KMS PQC, PKCS#11 modules, Vault) against vendor docs + real accounts | S-016 | Engineering + vendor accounts |
 | Hybrid TLS group enforcement/readback proof in the Python/OpenSSL stack, or shipped terminator | S-017 | Engineering |
