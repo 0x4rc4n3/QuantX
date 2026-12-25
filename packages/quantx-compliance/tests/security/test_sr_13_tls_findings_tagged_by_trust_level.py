@@ -15,6 +15,7 @@ import datetime
 import socket
 import ssl
 import threading
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -26,7 +27,7 @@ from quantx_compliance.scanners.tls_inspector import TlsInspector
 
 
 @pytest.fixture
-def ephemeral_self_signed_tls_server(tmp_path: Path):
+def ephemeral_self_signed_tls_server(tmp_path: Path) -> Iterator[tuple[str, int, bytes]]:
     """Spins up a local TLS server with a self-signed certificate on an ephemeral port."""
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     subject = issuer = x509.Name([x509.NameAttribute(x509.oid.NameOID.COMMON_NAME, "127.0.0.1")])
@@ -63,7 +64,7 @@ def ephemeral_self_signed_tls_server(tmp_path: Path):
 
     stop_event = threading.Event()
 
-    def accept_loop():
+    def accept_loop() -> None:
         sock.settimeout(0.5)
         while not stop_event.is_set():
             try:

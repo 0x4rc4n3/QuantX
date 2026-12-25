@@ -2,6 +2,10 @@
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
+# Root is a uv workspace (D-010/D-012): member packages are installed
+# Root is a uv workspace (D-010/D-012): member packages are installed
+# together from the single committed uv.lock, in dependency order,
+# so a fresh `uv sync` never needs manual ordered pip installs.
 [project]
 name = "quantx-workspace"
 version = "0.1.0"
@@ -9,6 +13,50 @@ description = "QuantX crypto-agile authentication engine workspace"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
+
+# Virtual root: the workspace root ships no code of its own. Without
+# this, setuptools flat-layout discovery fails on factory/service/packages.
+[tool.setuptools]
+py-modules = []
+
+[project.optional-dependencies]
+dev = [
+    "black>=24.0.0",
+    "httpx2>=0.27.0",
+    "hypothesis>=6.100.0",
+    "mypy>=1.10.0",
+    "pytest>=8.0.0",
+    "ruff>=0.5.0",
+    "types-pyyaml>=6.0.12",
+]
+
+[tool.uv.workspace]
+members = [
+    "packages/quantx-authenticator",
+    "packages/quantx-combiners",
+    "packages/quantx-compliance",
+    "packages/quantx-core",
+    "packages/quantx-crypto-adapters",
+    "packages/quantx-registry",
+    "packages/quantx-session",
+    "packages/quantx-threshold",
+    "packages/quantx-wallet",
+    "packages/quantx-zkp",
+    "service",
+]
+
+[tool.uv.sources]
+quantx-authenticator = { workspace = true }
+quantx-combiners = { workspace = true }
+quantx-compliance = { workspace = true }
+quantx-core = { workspace = true }
+quantx-crypto-adapters = { workspace = true }
+quantx-registry = { workspace = true }
+quantx-session = { workspace = true }
+quantx-threshold = { workspace = true }
+quantx-wallet = { workspace = true }
+quantx-zkp = { workspace = true }
+quantx-service = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -38,6 +86,10 @@ warn_unused_ignores = true
 warn_return_any = true
 no_implicit_reexport = true
 strict_equality = true
+# Explicit mypy_path stops the "found twice under different module
+# names" duplicate for service/ (service.src.quantx_service vs
+# quantx_service) when running `mypy packages service tests`.
+mypy_path = "packages/quantx-wallet/tests:packages/quantx-threshold/tests:packages/quantx-core/src:packages/quantx-crypto-adapters/src:packages/quantx-combiners/src:packages/quantx-registry/src:packages/quantx-session/src:packages/quantx-authenticator/src:packages/quantx-wallet/src:packages/quantx-threshold/src:packages/quantx-zkp/src:packages/quantx-compliance/src:service/src"
 
 [[tool.mypy.overrides]]
 module = "redis.*"

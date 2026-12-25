@@ -15,6 +15,7 @@ import pytest
 from quantx_combiners.signature import signature_wire_format
 from quantx_combiners.signature.signature_combiner import build_signed_payload
 from quantx_core.exceptions import MalformedInputError
+from quantx_core.interfaces.verifier import Verifier
 from quantx_core.types.mode import Mode
 from quantx_crypto_adapters.classical.ed25519_adapter import Ed25519Adapter
 from quantx_crypto_adapters.pqc.ml_dsa_65_adapter import MlDsa65Adapter
@@ -26,7 +27,7 @@ def test_sr_01_end_to_end_hybrid_downgrade_rejected() -> None:
     ed_priv, ed_pub = Ed25519Adapter.generate_keypair()
     ml_priv, ml_pub = MlDsa65Adapter.generate_keypair()
 
-    custom_verifiers = {
+    custom_verifiers: dict[str, dict[str, Verifier]] = {
         "session-auth": {
             "classical": Ed25519Adapter(public_key=ed_pub),
             "pqc": MlDsa65Adapter(public_key=ml_pub),

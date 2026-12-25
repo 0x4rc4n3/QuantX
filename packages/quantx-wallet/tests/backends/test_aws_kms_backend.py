@@ -11,10 +11,10 @@ Security notes: Confirms D-008 and E8: AWS KMS rejects ML-KEM and prevents priva
 from __future__ import annotations
 
 import pytest
-from conftest import MockAwsKmsClient
 from quantx_core.exceptions.backend_unavailable_error import BackendUnavailableError
 from quantx_wallet.backends.aws_kms_backend import AwsKmsBackend
 from quantx_wallet.backends.wallet_backend_interface import KeyNotExportableError
+from wallet_mocks import MockAwsKmsClient
 
 
 def test_aws_kms_backend_lifecycle() -> None:

@@ -18,6 +18,7 @@ from quantx_core.impls.in_memory_replay_store import InMemoryReplayStore
 from quantx_core.interfaces.clock import Clock
 from quantx_core.types.algorithm_id import AlgorithmId
 from quantx_threshold.threshold_policy import ThresholdPolicy
+from threshold_mocks import MockVerifier  # noqa: E402,F401  (re-exported for fixtures)
 
 
 class FakeClock(Clock):
@@ -28,13 +29,6 @@ class FakeClock(Clock):
 
     def now(self) -> datetime:
         return self._current_time
-
-
-class MockVerifier:
-    """Mock verifier returning True for valid signatures."""
-
-    def verify(self, signature: bytes, message: bytes) -> bool:
-        return signature == b"valid-signature"
 
 
 @pytest.fixture

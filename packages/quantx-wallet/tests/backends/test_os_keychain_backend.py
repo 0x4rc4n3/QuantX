@@ -11,10 +11,10 @@ Security notes: Confirms FR-6.5: works with valid provider or raises explicit er
 from __future__ import annotations
 
 import pytest
-from conftest import MockKeyringProvider
 from quantx_core.exceptions.backend_unavailable_error import BackendUnavailableError
 from quantx_wallet.backends.os_keychain_backend import OSKeychainBackend
 from quantx_wallet.vault_metadata import VaultMetadata
+from wallet_mocks import MockKeyringProvider
 
 
 def test_os_keychain_backend_roundtrip_with_provider() -> None:

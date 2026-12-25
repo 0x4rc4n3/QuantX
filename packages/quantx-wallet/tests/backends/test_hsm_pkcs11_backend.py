@@ -11,10 +11,10 @@ Security notes: Confirms FR-6.5 and D-008: raw private keys cannot be exported f
 from __future__ import annotations
 
 import pytest
-from conftest import MockHsmSession
 from quantx_core.exceptions.backend_unavailable_error import BackendUnavailableError
 from quantx_wallet.backends.hsm_pkcs11_backend import HsmPkcs11Backend
 from quantx_wallet.backends.wallet_backend_interface import KeyNotExportableError
+from wallet_mocks import MockHsmSession
 
 
 def test_hsm_backend_resident_key_operations() -> None:
