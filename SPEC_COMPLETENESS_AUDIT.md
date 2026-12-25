@@ -1,6 +1,6 @@
 # QuantX Specification Completeness Audit
 
-**Audit status:** Conditional handoff, revised 2026-10-04 for the delivery model and configuration-driven composition (D-011 to D-014). Layers 0 and 1 can start now with the stops listed below. Layer 2 and everything above it are gated on open decisions and golden vectors.
+**Audit status:** Conditional handoff, revised 2026-10-04 for the delivery model and configuration-driven composition (D-011 to D-014). Layers 0 and 1 can start now with the stops listed below. Layer 2 and everything above it are gated on open decisions and golden vectors. **Update 2026-12-25:** implementation of Layers 0–10 + sidecar is complete and test-passing (see `docs/IMPLEMENTATION_STATUS.md`); findings S-002 (golden vectors), S-013/S-015 (factory/conformance), S-014 (legal), S-016 (vendor claims), and S-017 (TLS group proof) remain open and are **not** closed by implementation alone.
 
 ## Executive conclusion
 
@@ -50,7 +50,7 @@ An AI builder may begin inventory, repository conversion, Layer 0 (except the ra
 
 ## What has been verified
 
-The archive is structurally valid. The canonical package tree is consistent between `docs/06-system-architecture.md` and `docs/14-directory-structure.md`. The two container smoke vectors in V2 §11 now parse under §5 and §6, and the HKDF vector was recomputed with `cryptography` and matches. No `liboqs` dependency remains; the surviving mentions are "replaced by" notes. The scaffold still contains package, test, security, service and tool specifications that vary in precision. Nothing in this archive has been run: it contains no code and no test results.
+The archive is structurally valid. The canonical package tree is consistent between `docs/06-system-architecture.md` and `docs/14-directory-structure.md`. The two container smoke vectors in V2 §11 now parse under §5 and §6, and the HKDF vector was recomputed with `cryptography` and matches. No `liboqs` dependency remains; the surviving mentions are "replaced by" notes. The scaffold still contains package, test, security, service and tool specifications that vary in precision. Since this audit was written, the scaffold was implemented and run: 252 tests pass under fail-closed CI (ruff/black/mypy-strict/pytest/bandit/pip-audit), verified 2026-12-25 — see `docs/IMPLEMENTATION_STATUS.md`. Implementation does not close the review, vector, vendor, or legal findings above.
 
 ## Hard-stop rule
 

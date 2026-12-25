@@ -1,0 +1,83 @@
+# QuantX Implementation Status
+
+**Last verified:** 2026-12-25 · **Environment:** Python 3.12, `cryptography` 50.0.2 (pyca, D-006/D-010), uv workspace from committed `uv.lock`
+**Companion docs:** `AI_BUILDER_HANDOFF.md`, `SPEC_COMPLETENESS_AUDIT.md`, `FINAL_PLAN.md`
+
+> **Status in one paragraph.** QuantX is implemented and test-passing, but it is
+> **not** production-ready, audited, or independently reviewed (principles P6/P7).
+> Layers 0–10 and the REST sidecar exist as real code with 252 passing tests.
+> The remaining gaps are golden vectors, conformance suites, vendor-claim
+> verification, the factory/builder, legal review, and independent security
+> review of the gated components. This file is the implementation-status
+> report required by `BUILD_INSTRUCTIONS.md` §8.7; update it whenever
+> implementation state changes.
+
+## What exists
+
+| Area | Code | Tests | Notes |
+|---|---|---|---|
+| Layer 0 — `quantx-core` | 26 files | 23 | Interfaces, in-memory impls, Redis KV store (fail-closed, SR-4) |
+| Layer 1 — `quantx-crypto-adapters` | 10 files | 73 | Ed25519, ECDSA P-256, X25519; ML-KEM-768/1024, ML-DSA-65/87 via pyca. SLH-DSA blocked per D-006 — no adapter exists, by design |
+| Layer 2 — `quantx-combiners` | 9 files | 22 | Signature/KEM combiners, wire formats, HKDF binding (SR-1, SR-7). **Gated — ADR review required** |
+| Layer 3 — `quantx-registry` | 5 files | 11 | Algorithm registry, signed config. **Gated — ADR review required** |
+| Layer 4 — `quantx-session` | 6 files | 10 | Challenge issuance, orchestration, `default_setup()` Recipe A end-to-end demo passes |
+| Layer 5 — `quantx-authenticator` | 5 files | 10 | TOTP, HOTP, push (SR-5, SR-11) |
+| Layers 6–7 — `quantx-wallet` | 12 files | 24 | KeyWallet, encrypted-file/OS-keychain/HSM-PKCS#11/AWS-KMS/GCP-KMS backends, backup codes, device linking (SR-6, SR-9, SR-11). **Backends gated — ADR review required** |
+| Layer 8 — `quantx-threshold` | 4 files | 6 | Threshold policy/manager, duplicate-key rejection (SR-12). **Gated — ADR review required** |
+| Layer 9 — `quantx-zkp` | 4 files | 9 | Merkle tree + membership proof (SR-2). `AnonymousProofBackend` is interface-only and raises `NotImplementedError` (D-003). **Gated — ADR review required** |
+| Layer 10 — `quantx-compliance` | 7 files | 21 | CryptoBOM, scanners, TLS trust tagging, disclaimers (SR-13, SR-15) |
+| Service sidecar | 23 files | 28 | FastAPI REST (`/challenge`, `/session`, `/verify`), CLI, hybrid-TLS middleware, config validation |
+| Root security suite | — | 15 | SR-01 … SR-15 end-to-end tests in `tests/security/` |
+
+**Totals:** 111 source files under `packages/*/src` + 23 under `service/src`; **252 tests passing**.
+
+## Verification evidence (2026-12-25, clean-room)
+
+From a deleted environment, exactly as CI runs it:
+
+```bash
+uv sync --frozen --all-packages --all-extras
+uv run ruff check .                       # All checks passed
+uv run black --check .                    # 216 files unchanged
+uv run mypy packages service tests        # Success: no issues in 201 files (strict)
+uv run pytest -q                          # 252 passed
+uv run bandit -r packages service -ll     # No issues identified
+uv run pip-audit --strict -r <reqs>       # No known vulnerabilities
+```
+
+Real PQC was exercised directly (not mocked): ML-KEM-768
+encapsulate/decapsulate and ML-DSA-65 sign/verify succeed under
+`cryptography` 50.0.2. GitHub Actions (`test` 3.11/3.12 + `security`) passes
+on the fail-closed-baseline PR.
+
+## Resolved since the scaffold audits
+
+- **`rotation_state` / AAD field list** (was open in `FINAL_PLAN.md` and
+  `docs/INFERENCE_TRIAGE.md`): implemented in
+  `quantx_wallet/vault_metadata.py` as `{active, retired, revoked}` with the
+  metadata authenticated in AEAD AAD (SR-9) — matching the triage proposal.
+- **Reproducible installs:** uv workspace + committed `uv.lock`; CI installs
+  with `--frozen`. No manual ordered installs remain.
+- **CI fails closed:** no `|| true` fallbacks; every gate must pass.
+
+## Still open (unchanged — do not weaken)
+
+| Item | Reference | Owner needed |
+|---|---|---|
+| Golden vectors (signature, KEM, HKDF binding) + real-key/malformed-input vector sets | S-002 | Engineering |
+| Per-interface conformance suites; Recipes A/B/C end-to-end in CI | S-015, D-014 | Engineering |
+| Factory file-level specs; builder UI update (still exports stale `wrapped_seed` custody, lacks `aws_kms`/`gcp_kms`) | S-013, S-015 | Engineering |
+| Vendor-claim verification (AWS/GCP KMS PQC, PKCS#11 modules, Vault) against vendor docs + real accounts | S-016 | Engineering + vendor accounts |
+| Hybrid TLS group enforcement/readback proof in the Python/OpenSSL stack, or shipped terminator | S-017 | Engineering |
+| Independent security review + ADR sign-offs for all gated components | `docs/adr/` | Independent reviewer (author cannot self-sign, P7) |
+| Licence, NDA, escrow, export-control, trademark | S-014 | Lawyer |
+
+## Claim discipline
+
+Per P6/P7: passing tests and clean static checks are evidence of
+implementation, not of audit or production-readiness. No component in this
+repository may be described as "production-ready", "audited", or "reviewed"
+until its ADR sign-off exists. The `*.py.md` specification files remain in
+the tree as the historical build specifications; the corresponding `.py`
+files are the implementation. Where they disagree, `BUILD_INSTRUCTIONS.md`
+§2 precedence applies and the disagreement must be recorded here.

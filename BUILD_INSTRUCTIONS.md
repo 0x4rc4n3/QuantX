@@ -1,10 +1,10 @@
 # QuantX AI-Builder Implementation Contract
 
-**Status:** Authoritative build instructions for converting this documentation scaffold into a runnable implementation.
+**Status:** Authoritative build instructions for converting this documentation scaffold into a runnable implementation. **Update 2026-12-25:** conversion is complete for Layers 0–10 and the service (see `docs/IMPLEMENTATION_STATUS.md`); this document remains the build contract and precedence authority for all further work.
 
 ## 1. Project status
 
-This repository is a **documentation-only implementation scaffold**. It is not an existing application, library, or production security system. The files ending in `.md` that mirror source, test, configuration, CI, or script paths describe files that the builder must create. Do not claim that a component exists, works, is secure, audited, or production-ready until the corresponding implementation, tests, validation, and independent review are complete. Read `SPEC_COMPLETENESS_AUDIT.md` before implementation; it identifies known gaps that prevent a claim of a complete executable specification.
+This repository **was** a documentation-only implementation scaffold; as of 2026-12-25 it is an implemented, test-passing codebase that is still **not** a production security system (no independent review or audit — see `docs/IMPLEMENTATION_STATUS.md`). The files ending in `.md` that mirror source, test, configuration, CI, or script paths describe files that the builder must create. Do not claim that a component exists, works, is secure, audited, or production-ready until the corresponding implementation, tests, validation, and independent review are complete. Read `SPEC_COMPLETENESS_AUDIT.md` before implementation; it identifies known gaps that prevent a claim of a complete executable specification.
 
 The builder must preserve the documented architecture and must stop with an explicit report when a requirement is ambiguous, contradictory, impossible to test, or dependent on unavailable hardware or an unevaluated cryptographic construction.
 

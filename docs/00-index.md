@@ -1,6 +1,6 @@
 # QuantX — Source of Truth
 
-**Status:** Pre-implementation, fresh start. No prior codebase, no prior audit. This doc set — this index plus the numbered docs 01 to 16 beside it — is the complete, authoritative source of truth for QuantX from here forward. It supersedes and replaces any earlier drafts in full, including anything that referenced a "v1," an "audit," or a phased roadmap. Read this file first.
+**Status:** Implemented (Layers 0–10 + sidecar, 252 tests passing, 2026-12-25 — see `IMPLEMENTATION_STATUS.md`); not yet independently reviewed/audited. Originally: pre-implementation, fresh start. No prior codebase, no prior audit. This doc set — this index plus the numbered docs 01 to 16 beside it — is the complete, authoritative source of truth for QuantX from here forward. It supersedes and replaces any earlier drafts in full, including anything that referenced a "v1," an "audit," or a phased roadmap. Read this file first.
 
 ## Vision
 
@@ -60,6 +60,7 @@ Every component, every review, checked against these:
 | 14 | `14-directory-structure.md` | Canonical repository tree and package boundaries | All |
 | — | `QUANTX-V2-ARCHITECTURE.md` | Versioned interface, wire-format and KEM-binding contract | 0-4 |
 | — | `DECISIONS.md` | Decision log (D-001 onward) | All |
+| — | `IMPLEMENTATION_STATUS.md` | Verified implementation state, evidence, and open items (2026-12-25) | All |
 | — | `INFERENCE_TRIAGE.md` | Sorted list of open inference markers in the spec files | All |
 | 15 | `15-config-and-composition.md` | `quantx.yaml` schema, validation rules, recipes, CLI (D-012) | Service, factory |
 | 16 | `16-delivery-and-factory.md` | Private factory, source-slice delivery, licence checklist (D-011) | Factory |
@@ -81,4 +82,5 @@ Edit the relevant doc in the same commit as the code change that caused it — n
 
 - 2026-10-04 (later): D-007 to D-009 accepted and D-015 to D-017 added: production keys live in an HSM or KMS (`aws_kms`, `gcp_kms` backends added), signed payload `QuantX-SIG-v1`, small defaults, the service terminates TLS, regional PQC-only warning. Triage reduced to one open row.
 - 2026-10-04: D-011 to D-014 accepted (private factory and per-client source slices, config-driven composition, containers, option gate). Docs 15 and 16 and `FINAL_PLAN.md` added. Build order steps 11 and 12 added. `factory/` and `service/cli.py` added to the tree.
+- 2026-12-25: Documentation reconciled with implementation (Layers 0–10 + sidecar implemented, 252 tests passing, fail-closed CI). `IMPLEMENTATION_STATUS.md` added; ADR statuses updated to implemented-but-UNREVIEWED. Golden vectors, conformance suites, factory/builder, vendor verification, legal, and independent review remain open.
 - 2026-10-03: D-006 accepted (pyca replaces liboqs); D-010 added (`cryptography>=48,<51`, Python 3.11+); D-007, D-008, D-009 proposed. `14-directory-structure.md` added to the doc set table. Smoke vectors in `QUANTX-V2-ARCHITECTURE.md` corrected (draft.2). `INFERENCE_TRIAGE.md` added. Earlier: security register renumbered from the C1/M1 scheme to `SR-1`..`SR-15`; `14-directory-structure.md` and `QUANTX-V2-ARCHITECTURE.md` added.
