@@ -82,9 +82,9 @@ const A='available',G='gated',B='blocked',I='iface',ST={available:'Available',ga
 const o=(v,n,d,s)=>({v,n,d,s});
 let S,snapped=false,sel=null;
 const PRE={
-A:{env:'dev',mode:'HYBRID',sigC:'ed25519',sigP:'ml-dsa-65',kemP:'ml-kem-768',reg:'unsigned',regRef:'file:/etc/quantx/registry.pub',state:'memory',redisRef:'env:QUANTX_REDIS_URL',cus:'memory_raw',pqcSt:'',hsmMod:'env:QUANTX_PKCS11_MODULE',hsmSlot:'env:QUANTX_PKCS11_SLOT',hsmPin:'env:QUANTX_PKCS11_PIN',fac:['totp'],thr:'off',zkp:'none',scan:[],auth:'bearer',tls:'off'},
-B:{env:'production',reg:'signed',state:'redis',cus:'hsm_pkcs11',pqcSt:'wrapped_seed',fac:['totp','push'],scan:['source','tls_inspector'],auth:'mtls',tls:'required'},
-C:{env:'production',mode:'PQC_ONLY',sigP:'ml-dsa-87',kemP:'ml-kem-1024',reg:'signed',state:'redis',cus:'hsm_pkcs11',pqcSt:'wrapped_seed',fac:['totp'],scan:['source'],auth:'mtls',tls:'required'}};
+A:{env:'dev',mode:'HYBRID',sigC:'ed25519',sigP:'ml-dsa-65',kemP:'ml-kem-768',reg:'unsigned',regRef:'file:/etc/quantx/registry.pub',state:'memory',redisRef:'env:QUANTX_REDIS_URL',cus:'memory_raw',hsmMod:'env:QUANTX_PKCS11_MODULE',hsmSlot:'env:QUANTX_PKCS11_SLOT',hsmPin:'env:QUANTX_PKCS11_PIN',kmsKey:'env:QUANTX_KMS_KEY_ID',fac:['totp'],thr:'off',zkp:'none',scan:[],auth:'bearer',tls:'off'},
+B:{env:'production',reg:'signed',state:'redis',cus:'hsm_pkcs11',fac:['totp','push'],scan:['source','tls_inspector'],auth:'mtls',tls:'required'},
+C:{env:'production',mode:'PQC_ONLY',sigP:'ml-dsa-87',kemP:'ml-kem-1024',reg:'signed',state:'redis',cus:'hsm_pkcs11',fac:['totp'],scan:['source'],auth:'mtls',tls:'required'}};
 const C=()=>S.mode!=='PQC_ONLY',P=()=>S.mode!=='CLASSICAL_ONLY',real=()=>S.cus!=='memory_raw';
 const SL=[
 {k:'mode',s:1,t:'Mode',one:1,o:[o('HYBRID','Hybrid','Classical and PQC, both must pass (default)',A),o('PQC_ONLY','PQC only','Explicit opt-in, no hybrid safety net',A),o('CLASSICAL_ONLY','Classical only','Explicit opt-in, no quantum protection',A)]},
@@ -93,7 +93,7 @@ const SL=[
 {k:'kemP',s:1,t:'PQC key exchange',one:1,use:P,o:[o('ml-kem-768','ML-KEM-768','FIPS 203, 1,088 B ciphertext',A),o('ml-kem-1024','ML-KEM-1024','FIPS 203, higher security level',A)]},
 {k:'reg',s:2,t:'Registry config',one:1,o:[o('unsigned','Unsigned','Dev only',A),o('signed','Signed','Enterprise, review required',G)],x:()=>S.reg==='signed'?[['regRef','signing_key_ref','file:/etc/quantx/registry.pub']]:[]},
 {k:'state',s:2,t:'State store',one:1,o:[o('memory','In-memory','Lost on restart, one instance',A),o('redis','Redis','Shared and durable',A)],x:()=>S.state==='redis'?[['redisRef','url_ref','env:QUANTX_REDIS_URL']]:[]},
-{k:'cus',s:3,t:'Key custody',one:1,o:[o('memory_raw','Raw keys in memory','Demo only',A),o('encrypted_file','Encrypted file','Local vault',G),o('os_keychain','OS keychain','Platform store',G),o('hsm_pkcs11','HSM via PKCS#11','SoftHSM2 in dev, real HSM later',G)],x:()=>S.cus==='hsm_pkcs11'?[['hsmMod','module_ref','env:QUANTX_PKCS11_MODULE'],['hsmSlot','slot_ref','env:QUANTX_PKCS11_SLOT'],['hsmPin','pin_ref','env:QUANTX_PKCS11_PIN']]:[]},
+{k:'cus',s:3,t:'Key custody',one:1,o:[o('memory_raw','Raw keys in memory','Demo only (D-007 software custody)',A),o('encrypted_file','Encrypted file','Local vault, seed key_format tags (D-007)',G),o('os_keychain','OS keychain','Platform store (D-007)',G),o('hsm_pkcs11','HSM via PKCS#11','Resident keys; module must advertise PQC (D-008)',G),o('aws_kms','AWS KMS','Resident classical signing only; no ML-DSA/ML-KEM (E8)',G),o('gcp_kms','GCP KMS','Resident signing; ML-KEM preview only (W11)',G)],x:()=>S.cus==='hsm_pkcs11'?[['hsmMod','module_ref','env:QUANTX_PKCS11_MODULE'],['hsmSlot','slot_ref','env:QUANTX_PKCS11_SLOT'],['hsmPin','pin_ref','env:QUANTX_PKCS11_PIN']]:(S.cus==='aws_kms'||S.cus==='gcp_kms')?[['kmsKey','key_id_ref','env:QUANTX_KMS_KEY_ID']]:[]},
 {k:'fac',s:4,t:'Second factor',multi:1,o:[o('totp','TOTP','Offline time-based codes',A),o('hotp','HOTP','Offline counter-based codes',A),o('push','Push approval','Single-use, rate-limited',A)]},
 {k:'thr',s:4,t:'Threshold approval',one:1,o:[o('off','Off','No m-of-n step',A),o('on','m-of-n','Sits between Combiners and Session',G)]},
 {k:'zkp',s:4,t:'Membership proof',one:1,o:[o('none','None','',A),o('merkle','Merkle','Prove membership in a set',G),o('anonymous','Anonymous ZK','Interface only, refused by the validator',I)]},
@@ -107,7 +107,8 @@ function cards(){let h='',last=0;SL.forEach(s=>{if(s.s!==last){last=s.s;h+=`<h2>
  const u=!s.use||s.use();h+=`<fieldset class="card${u?'':' off'}" style="margin-inline:0;border:1px solid var(--line)"><legend style="display:none">${s.t}</legend><h3>${s.t}</h3><p class="for">${u?'':'Not used in this mode'}</p><div class="opts">`;
  s.o.forEach(p=>{const dis=p.s===B||p.s===I,on=s.one?S[s.k]===p.v:S[s.k].includes(p.v);h+=`<label class="o${dis?' dis':''}"><input type="${s.one?'radio':'checkbox'}" name="${s.k}" value="${p.v}"${on?' checked':''}${dis?' disabled':''}><span><b>${p.n}</b><span class="tag ${p.s}">${ST[p.s]}</span>${p.d?`<small>${p.d}</small>`:''}</span></label>`});
  h+='</div>';(s.x?s.x():[]).forEach(([k,l,ph])=>{h+=`<div class="fld" data-k="${k}"><label for="f-${k}">${l}</label><input id="f-${k}" data-k="${k}" value="${esc(S[k])}" placeholder="${ph}" autocomplete="off" spellcheck="false"></div>`});
- if(s.k==='cus'&&real()&&P())h+=`<div class="fld" data-k="pqcSt"><label for="f-pqc">custody.pqc_key_storage</label><select id="f-pqc" data-k="pqcSt"><option value="">not set</option><option value="wrapped_seed"${S.pqcSt?' selected':''}>wrapped_seed (open: D-007, D-008)</option></select></div>`;
+
+
  h+='</fieldset>'});
  const el=document.getElementById('steps');el.innerHTML=h;
  el.querySelectorAll('input[type=radio],input[type=checkbox]').forEach(i=>i.onchange=()=>{const s=SL.find(x=>x.k===i.name);if(s.one)S[s.k]=i.value;else S[s.k]=[...el.querySelectorAll(`input[name=${s.k}]:checked`)].map(x=>x.value);cards();upd()});
@@ -116,14 +117,17 @@ function rules(){const E=[],W=[],ref=v=>/^(env|file):\S+/.test(v);
  const need=(k,l)=>{if(!S[k])E.push(['E5',`${l} is required (a reference such as env:NAME).`]);else if(!ref(S[k]))E.push(['E4',`${l} holds a literal. Use env:NAME or file:/path, never the secret.`])};
  if(S.reg==='signed')need('regRef','signing_key_ref');if(S.state==='redis')need('redisRef','url_ref');
  if(S.cus==='hsm_pkcs11'){need('hsmMod','module_ref');need('hsmSlot','slot_ref');need('hsmPin','pin_ref')}
+ if(S.cus==='aws_kms'||S.cus==='gcp_kms')need('kmsKey','key_id_ref');
+ if(S.cus==='aws_kms'&&P())E.push(['E8','AWS KMS cannot hold PQC algorithms (no ML-DSA/ML-KEM key types, D-008).']);
  if(S.env==='production'){if(S.state==='memory')E.push(['E7','Production cannot use in-memory state.']);if(S.cus==='memory_raw')E.push(['E7','Production cannot use raw keys in memory.']);if(S.reg==='unsigned')E.push(['E7','Production needs a signed registry config.']);if(S.tls==='off')E.push(['E7','Production must require the hybrid TLS group.'])}
- if(real()&&P()&&!S.pqcSt)E.push(['E8','Set custody.pqc_key_storage when a PQC algorithm is used with real custody (open: D-007, D-008).']);
+
  if(S.mode==='CLASSICAL_ONLY')W.push(['W1','No protection against harvest-now-decrypt-later (D2).']);
  if(S.mode==='PQC_ONLY')W.push(['W2','No hybrid safety net, and pyca PQC support is recent (D-006).']);
  const lv={'ml-dsa-65':3,'ml-dsa-87':5,'ml-kem-768':3,'ml-kem-1024':5};if(P()&&lv[S.sigP]!==lv[S.kemP])W.push(['W3','Signature and key exchange are at different security levels.']);
  if(S.state==='memory'&&(real()||S.reg==='signed'))W.push(['W4','In-memory state is lost on restart and not shared between instances.']);
  if(S.reg==='unsigned'&&(S.cus==='hsm_pkcs11'||S.cus==='os_keychain'))W.push(['W5','Unsigned registry config with real key custody.']);
- if(S.cus==='hsm_pkcs11'&&P())W.push(['W6','PQC seeds sit under an HSM key. They are not signed on-token (D-008).']);
+ if(S.cus==='hsm_pkcs11'&&P())W.push(['W6','PQC keys are resident only if the module advertises PQC mechanisms; verify per S-016 (D-008).']);
+ if(S.cus==='gcp_kms'&&P()&&S.kemP.startsWith('ml-kem'))W.push(['W11','GCP KMS with ML-KEM: preview only (D-008).']);
  if(!S.fac.length)W.push(['W7','No second factor (D4).']);
  const g=[];SL.forEach(s=>{(s.one?[S[s.k]]:S[s.k]).forEach(v=>{const p=s.o.find(x=>x.v===v);if(p&&p.s===G&&(!s.use||s.use()))g.push(p.n)})});if(g.length)W.push(['W8','Gated, needs independent review: '+g.join(', ')+'.']);
  if(S.tls==='off'&&S.env!=='production')W.push(['W9','Hybrid TLS group not required (SR-13). Fine for dev only.']);
@@ -133,7 +137,7 @@ function yaml(){const q=v=>`"${v}"`,L=['# generated by QuantX Builder, schema_ve
  L.push('  kem:       {'+[C()?'classical: x25519':'',P()?'pqc: '+S.kemP:''].filter(Boolean).join(', ')+'}');
  L.push('registry: {config_signing: '+S.reg+(S.reg==='signed'?', signing_key_ref: '+q(S.regRef):'')+'}');
  L.push('state: {backend: '+S.state+(S.state==='redis'?', url_ref: '+q(S.redisRef):'')+'}');
- if(S.cus==='memory_raw'||S.cus==='')L.push('custody: {backend: memory_raw}');else{L.push('custody:','  backend: '+S.cus);if(P()&&S.pqcSt)L.push('  pqc_key_storage: '+S.pqcSt);if(S.cus==='hsm_pkcs11')L.push('  module_ref: '+q(S.hsmMod),'  slot_ref: '+q(S.hsmSlot),'  pin_ref: '+q(S.hsmPin))}
+ if(S.cus==='memory_raw'||S.cus==='')L.push('custody: {backend: memory_raw}');else{L.push('custody:','  backend: '+S.cus);if(S.cus==='hsm_pkcs11')L.push('  module_ref: '+q(S.hsmMod),'  slot_ref: '+q(S.hsmSlot),'  pin_ref: '+q(S.hsmPin));if(S.cus==='aws_kms'||S.cus==='gcp_kms')L.push('  key_id_ref: '+q(S.kmsKey))}
  L.push('second_factor: ['+S.fac.join(', ')+']','threshold: {enabled: '+(S.thr==='on')+'}','membership_proof: {backend: '+S.zkp+'}','compliance: {scanners: ['+S.scan.join(', ')+']}','service: {auth: '+S.auth+', tls_enforcement: '+S.tls+'}');return L.join('\n')+'\n'}
 const NODES=[
 {id:'adapters',n:'Adapters',cl:'cry',y:0,out:['Bytes','#D85A30'],t:()=>[[C()?S.sigC:'',P()?S.sigP:''].filter(Boolean).join(' + '),[C()?'x25519':'',P()?S.kemP:''].filter(Boolean).join(' + ')]},
@@ -150,7 +154,7 @@ function upd(){scene();const{E,W}=rules(),y=yaml();document.getElementById('yaml
  const pl=document.getElementById('pill');pl.className=E.length?'p-er':W.length?'p-wr':'p-ok';pl.textContent=E.length?`✕ ${E.length} error${E.length>1?'s':''}`:W.length?`! Valid, ${W.length} warning${W.length>1?'s':''}`:'✓ Valid';
  document.getElementById('chk').innerHTML=(E.length?'':'<div class="r ok"><b>OK</b>No errors. quantx validate would exit 0.</div>')+E.map(r=>`<div class="r er"><b>${r[0]}</b>${r[1]}</div>`).join('')+W.map(r=>`<div class="r wr"><b>${r[0]}</b>${r[1]}</div>`).join('');
  ['dl','cp'].forEach(i=>document.getElementById(i).disabled=E.length>0);document.getElementById('msg').textContent=E.length?'Fix the errors to export (fail closed).':'';
- document.querySelectorAll('.fld').forEach(f=>{const k=f.dataset.k;f.classList.toggle('bad',E.some(e=>e[1].startsWith(({regRef:'signing_key_ref',redisRef:'url_ref',hsmMod:'module_ref',hsmSlot:'slot_ref',hsmPin:'pin_ref'})[k]||'~')))})}
+ document.querySelectorAll('.fld').forEach(f=>{const k=f.dataset.k;f.classList.toggle('bad',E.some(e=>e[1].startsWith(({regRef:'signing_key_ref',redisRef:'url_ref',hsmMod:'module_ref',hsmSlot:'slot_ref',hsmPin:'pin_ref',kmsKey:'key_id_ref'})[k]||'~')))})}
 function load(k){const base=JSON.parse(JSON.stringify(PRE.A));S=Object.assign(base,JSON.parse(JSON.stringify(PRE[k])));document.getElementById('env').value=S.env;document.querySelectorAll('#pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));cards();upd()}
 [['A','Recipe A: demo'],['B','Recipe B: enterprise'],['C','Recipe C: PQC only']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.onclick=()=>load(k);document.getElementById('pre').appendChild(b)});
 document.getElementById('env').onchange=e=>{S.env=e.target.value;upd()};
