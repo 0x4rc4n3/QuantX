@@ -2,7 +2,9 @@
 
 ## Handoff status
 
-This package is **conditionally ready for an AI coding builder to begin controlled implementation**, provided the builder follows `BUILD_INSTRUCTIONS.md` and `SPEC_COMPLETENESS_AUDIT.md`. It is not a runnable implementation yet, and it is not a complete executable specification. It is a traceable requirements scaffold with canonical architecture, security controls, tests to be created, and explicit review gates.
+> **Update 2026-12-25 — implementation has landed.** The scaffold described below has been implemented (Layers 0–10 + sidecar, 252 tests passing, fail-closed CI). See `docs/IMPLEMENTATION_STATUS.md` for verified state. The original handoff text is preserved below as the historical build record; present-tense claims in it (e.g. "not a runnable implementation yet") are superseded by that status report. Nothing here changes the P6/P7 claim discipline: implemented ≠ production-ready/audited/reviewed.
+
+This package **was** conditionally ready for an AI coding builder to begin controlled implementation (now implemented — see update note above). At handoff time it was not a runnable implementation yet, and it was not a complete executable specification. It is a traceable requirements scaffold with canonical architecture, security controls, tests to be created, and explicit review gates.
 
 The distinction is intentional:
 
@@ -35,7 +37,7 @@ The package also contains `BUILD_INSTRUCTIONS.md`, which resolves the previously
 
 Use the following instruction when starting the implementation:
 
-> Read `BUILD_INSTRUCTIONS.md`, `AI_BUILDER_HANDOFF.md`, `SPEC_COMPLETENESS_AUDIT.md` and `docs/INFERENCE_TRIAGE.md` first. Treat `docs/14-directory-structure.md` as the canonical tree and `docs/10-security-requirements.md` as the security authority. This repository is a documentation-only scaffold. Create implementation files from the documented `*.md` specifications without deleting or overwriting the specifications. Implement in the order in `docs/02-build-order.md`, validate each layer, preserve all security requirements, and stop at any MUST-DECIDE file or open decision (D-007, D-008, D-009) and report it rather than guessing or weakening behavior. Do not claim that any component is production-ready, audited, secure, or reviewed without the required test evidence and independent sign-off. Keep `AnonymousProofBackend` as an interface only unless a vetted implementation and qualified reviewer are supplied.
+> Read `BUILD_INSTRUCTIONS.md`, `AI_BUILDER_HANDOFF.md`, `SPEC_COMPLETENESS_AUDIT.md` and `docs/INFERENCE_TRIAGE.md` first. Treat `docs/14-directory-structure.md` as the canonical tree and `docs/10-security-requirements.md` as the security authority. This repository was a documentation-only scaffold at handoff time (since implemented — see `docs/IMPLEMENTATION_STATUS.md`). Create implementation files from the documented `*.md` specifications without deleting or overwriting the specifications. Implement in the order in `docs/02-build-order.md`, validate each layer, preserve all security requirements, and stop at any MUST-DECIDE file or open decision (D-007, D-008, D-009) and report it rather than guessing or weakening behavior. Do not claim that any component is production-ready, audited, secure, or reviewed without the required test evidence and independent sign-off. Keep `AnonymousProofBackend` as an interface only unless a vetted implementation and qualified reviewer are supplied.
 
 ## Acceptance criteria for the builder
 
